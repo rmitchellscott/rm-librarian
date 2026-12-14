@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - arch: armv7
-            docker_image: eeems/remarkable-toolchain:latest-rm2
+            docker_image: eeems/remarkable-toolchain:latest-rm1
           - arch: aarch64
             docker_image: eeems/remarkable-toolchain:latest-rmpp
 

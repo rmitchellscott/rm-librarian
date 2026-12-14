@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -74,7 +75,6 @@ static bool resolveLibrary()
             // Library is a LibraryFacade without requestLoadEntry; the backend is DocumentController.library.
             property var loader: DocumentController.library
             function callCtrl(m, a) { return LibraryController[m].apply(LibraryController, a); }
-            function callLib(m, a) { return Library[m].apply(Library, a); }
             function idList(uuids) {
                 var a = [];
                 for (var i = 0; i < uuids.length; ++i) {
@@ -144,11 +144,6 @@ static QVariant callInvoker(const char *fn, const QString &method, const QVarian
 static QVariant ctrlCall(const QString &method, const QVariantList &args)
 {
     return callInvoker("callCtrl", method, args);
-}
-
-static QVariant libCall(const QString &method, const QVariantList &args)
-{
-    return callInvoker("callLib", method, args);
 }
 
 static QVariant ctrlCallList(const QString &method, const QStringList &uuids,
@@ -857,6 +852,29 @@ extern "C" char *deleteEntry(const char *params)
     return strdup(ok ? "ok" : "FAILED");
 }
 
+// LibraryController.cloneEntry returns xostd::expected<entry::Id, std::string>, which has no
+// QString converter. It stores the value at offset 0 and a has-error byte in its last
+// alignment slot (offset 32 of 40 on aarch64, 24 of 28 on armv7), and the message as a
+// std::string at offset 0 when that byte is set.
+static QString cloneResultToId(const QVariant &cloneResult, QString *cloneError)
+{
+    const QMetaType resultType = cloneResult.metaType();
+    const QMetaType idType = QMetaType::fromName("entry::Id");
+    if (!idType.isValid() || !QByteArray(resultType.name()).startsWith("xostd::expected<entry::Id,"))
+        return QString();
+
+    const qsizetype errorFlagOffset = resultType.sizeOf() - resultType.alignOf();
+    if (errorFlagOffset < qsizetype(sizeof(std::string)) || errorFlagOffset < idType.sizeOf())
+        return QString();
+
+    const char *storage = static_cast<const char *>(cloneResult.constData());
+    if (storage[errorFlagOffset] != 0) {
+        *cloneError = QString::fromStdString(*reinterpret_cast<const std::string *>(storage));
+        return QString();
+    }
+    return variantToId(QVariant(idType, storage));
+}
+
 extern "C" char *cloneEntry(const char *params)
 {
     REQUIRE_CTRL();
@@ -873,10 +891,17 @@ extern "C" char *cloneEntry(const char *params)
     }
 
     QString newId;
+    QString cloneError;
     QMetaObject::invokeMethod(g_engine, [&]() {
-        newId = variantToId(ctrlCall("cloneEntry", { id, parentId }));
+        newId = cloneResultToId(ctrlCall("cloneEntry", { id, parentId }), &cloneError);
     }, Qt::BlockingQueuedConnection);
+    if (!cloneError.isEmpty()) {
+        qInfo() << "[librarian]: clone" << id << "failed:" << cloneError;
+        return error(cloneError);
+    }
     qInfo() << "[librarian]: clone" << id << "→" << newId;
+    if (newId.isEmpty())
+        return error("clone result not readable");
     return result(newId);
 }
 
@@ -999,7 +1024,7 @@ extern "C" char *createFolder(const char *params)
 
     QString newId;
     QMetaObject::invokeMethod(g_engine, [&]() {
-        newId = variantToId(libCall("createCollection", { parentId, name }));
+        newId = variantToId(ctrlCall("createCollection", { parentId, name }));
     }, Qt::BlockingQueuedConnection);
     qInfo() << "[librarian]: createFolder" << name << "→" << newId;
     return result(newId);

@@ -205,9 +205,9 @@ librarian.sendSimpleSignal("setTags", "My Document,tag1;tag2;tag3")
 | `trashEntry` | `entry` | `ok` |
 | `restoreEntry` | `entry` | `ok` |
 | `deleteEntry` | `entry` | `ok` |
-| `cloneEntry` | `entry,parent` | `ok` |
-| `createNotebook` | `name` or `name,parent` | `ok` |
-| `createFolder` | `name` or `name,parent` | `ok` |
+| `cloneEntry` | `entry,parent` | UUID |
+| `createNotebook` | `name` or `name,parent` | UUID |
+| `createFolder` | `name` or `name,parent` | UUID |
 | `ensureFolder` | `name` or `path` | UUID |
 | `rescanLibrary` | *(none)* | count of new entries |
 | `getContentPages` | `entry` | page UUIDs with content, newline-separated |
