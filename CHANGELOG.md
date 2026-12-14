@@ -1,3 +1,10 @@
+## [0.4.4] - 2026-12-14
+
+### 🔧 Fixes & Tweaks
+
+- CloneEntry return value, createFolder backend, and rM1-safe armv7 build
+
+
 ## [0.4.3] - 2026-11-11
 
 ### 🔧 Fixes & Tweaks
