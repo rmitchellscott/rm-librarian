@@ -262,6 +262,10 @@ Builds for both architectures using Docker, compiling librm_lines as a static li
 - `librarian-aarch64.so` - reMarkable Paper Pro
 - `librarian-armv7.so` - reMarkable 2
 
+## Support
+
+For bug reports, feature requests, and questions, go to [support.scottlabs.io/p/librarian](https://support.scottlabs.io/p/librarian).
+
 ## License
 
 Copyright (C) 2026 Mitchell Scott
